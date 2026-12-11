@@ -338,12 +338,11 @@
         const emailStart = !visitor && address ? text.indexOf(address) : -1;
         if (emailStart < 0) {
           paragraph.textContent = text;
-        } else {
+        }  else {
           const link = document.createElement('a');
-          link.href = service.gmailUrl || ('mailto:' + address);
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
+          link.href = service.mailtoUrl || ('mailto:' + address);
           link.textContent = address;
+          if (service.openCompose) link.addEventListener('click', service.openCompose);
           paragraph.append(text.slice(0, emailStart), link, text.slice(emailStart + address.length));
         }
         bubble.append(paragraph);
