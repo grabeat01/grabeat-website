@@ -214,13 +214,15 @@
   hero.addEventListener('touchcancel', () => { swipeStart = null; }, {passive: true});
 
   function configureContact() {
-    const address = String(config.contactEmail || '').trim();
+    const address = String(config.contactEmail || 'grabeat01@gmail.com').trim();
     const validEmail = /^[^@\s?#]+@[^@\s?#]+\.[^@\s?#]+$/.test(address);
     const subject = 'GrabEat Feedback';
     const encodedSubject = encodeURIComponent(subject);
     const mailtoUrl = validEmail ? 'mailto:' + address + '?subject=' + encodedSubject : '';
+    // Gmail's own compose URL: reliably fills in To + Subject on desktop web.
     const gmailWebUrl = validEmail
-      ? 'https://mail.google.com/mail/?extsrc=mailto&url=' + encodeURIComponent(mailtoUrl)
+      ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(address) +
+        '&su=' + encodedSubject
       : '';
 
     function getDeviceType() {
@@ -247,14 +249,23 @@
 
       if (isIOS) {
         if (event) event.preventDefault();
+        let opened = false;
+        const markOpened = () => { opened = true; };
+        document.addEventListener('visibilitychange', markOpened, {once: true});
+        window.addEventListener('pagehide', markOpened, {once: true});
+        window.addEventListener('blur', markOpened, {once: true});
         window.location.href =
           'googlegmail:///co?to=' + encodeURIComponent(address) +
           '&subject=' + encodedSubject;
+        // Gmail app not installed: nothing took over, so use the Gmail website.
         window.setTimeout(() => {
-          if (document.visibilityState === 'visible') {
-            window.location.href = mailtoUrl;
+          document.removeEventListener('visibilitychange', markOpened);
+          window.removeEventListener('pagehide', markOpened);
+          window.removeEventListener('blur', markOpened);
+          if (!opened && document.visibilityState === 'visible') {
+            window.location.href = gmailWebUrl;
           }
-        }, 650);
+        }, 2200);
         return;
       }
 
