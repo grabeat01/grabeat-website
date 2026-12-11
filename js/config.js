@@ -1,10 +1,6 @@
-/*
- * GrabEat launch configuration.
- * Add the real URLs when the mobile app is publicly available.
- * Empty values intentionally show a clear "Coming soon" notice.
- */
 window.GRABEAT_CONFIG = {
+  contactEmail: 'grabeat01@gmail.com',
   googlePlayUrl: '',
   appStoreUrl: '',
-  contactEmail: '',
+  socialLinks: {},
 };

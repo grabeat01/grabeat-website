@@ -1,0 +1,176 @@
+/* A single, responsive phone frame stays in place while the app screens change. */
+.hero-visual { position: relative; min-width: 0; align-self: center; width: 100%; }
+.phone-stage {
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  padding-block: 1.6rem 1.35rem;
+}
+.stage-disc {
+  position: absolute; z-index: -1; width: min(95%, 28rem); aspect-ratio: 1;
+  border-radius: 50%; background: radial-gradient(circle at 28% 20%, #faf7ff, #f3eaff 73%, #eee0ff);
+  box-shadow: 0 0 0 .9rem #faf7fd;
+}
+.stage-disc::after {
+  content: ""; position: absolute; inset: -1.5rem; border: 1px solid #f2eaf8; border-radius: inherit;
+}
+.floating-dashes {
+  position: absolute; top: 16%; left: calc(50% + clamp(7.6rem, 10.1vw, 9.1rem));
+  width: 2.8rem; height: 3.3rem; transform: rotate(6deg); z-index: 1;
+}
+.floating-dashes i {
+  height: .25rem; position: absolute; display: block; background: var(--purple); border-radius: 1rem;
+}
+.floating-dashes i:nth-child(1) { width: 1.25rem; top: 0; left: 0; transform: rotate(-58deg); }
+.floating-dashes i:nth-child(2) { width: 1.7rem; top: 1.45rem; left: .7rem; transform: rotate(-23deg); }
+.floating-dashes i:nth-child(3) { width: 1rem; top: 2.85rem; left: .95rem; transform: rotate(10deg); }
+.iphone {
+  position: relative; width: clamp(15.3rem, 20vw, 18rem); aspect-ratio: .499; border-radius: 16.6% / 8.3%;
+  background: linear-gradient(108deg, #b9b8c1 1%, #32303b 8%, #c3c1c8 24%, #66636d 42%, #1d1b24 67%, #c9c7d0 94%, #49454e);
+  border: 1px solid #554e5c;
+  box-shadow: inset 0 0 0 1px #e7e4eb, inset 0 0 0 3px #29262b,
+    0 .15rem .2rem #160c203a, .15rem 1.05rem 1.45rem -.55rem #26103745,
+    .65rem 2.1rem 2.4rem -1.35rem #41225248;
+  transform: rotate(3deg);
+}
+.side-key { position: absolute; width: 3px; background: linear-gradient(90deg,#88818e,#403946); border-radius: 2px; }
+.mute { top: 16%; height: 4%; left: -3px; }
+.volume-up, .volume-down { height: 7.6%; left: -3px; }
+.volume-up { top: 24%; } .volume-down { top: 33.7%; }
+.power { top: 28%; height: 12%; right: -3px; }
+.phone-screen {
+  position: absolute; inset: 1% 1.8%; overflow: hidden; border: 3px solid #17141b;
+  border-radius: 15.6% / 7.8%; background: #7b18f8; container-type: inline-size;
+}
+.phone-scene { position: absolute; inset: 0; }
+.phone-scene.is-entering { animation: settle-in .28s var(--ease) both; }
+.phone-status {
+  position: absolute; z-index: 3; left: 7.5%; right: 7.5%; top: 3.4cqi;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 7.1cqi; color: #fff; font-size: 4.2cqi; line-height: 1;
+}
+.phone-status b { font-weight: 600; }
+.dynamic-island {
+  position: absolute; left: 50%; top: .15cqi; transform: translateX(-50%);
+  width: 29cqi; height: 7.35cqi; border-radius: 8cqi; background: #08080b;
+}
+.dynamic-island::after {
+  content: ""; position: absolute; right: 3cqi; top: 2.45cqi; width: 2.1cqi; height: 2.1cqi;
+  border-radius: 50%; background: radial-gradient(circle at 60% 35%,#2b3d62,#10121a 65%);
+}
+.status-icons { display: flex; align-items: center; gap: 1.1cqi; }
+.connectivity { width: 10cqi; height: 5.2cqi; }
+.battery { position: relative; width: 5.8cqi; height: 2.9cqi; border: 1px solid currentColor; border-radius: .8cqi; }
+.battery::before { content: ""; position: absolute; inset: .32cqi; border-radius: .25cqi; background: currentColor; }
+.battery::after { content: ""; position: absolute; width: .65cqi; height: .85cqi; right: -1cqi; top: .6cqi; background: currentColor; border-radius: .2cqi; }
+.home-indicator {
+  position: absolute; z-index: 3; bottom: 2.8cqi; left: 33%; width: 34%; height: 1.35cqi;
+  border-radius: 3cqi; background: white;
+}
+.hero[data-active]:not([data-active="home"]) .phone-status { color: #201624; }
+.hero[data-active]:not([data-active="home"]) .home-indicator { background: #201624; }
+
+/* The original app glow sits behind the current horizontal logo. */
+.phone-welcome { display: grid; place-items: center; overflow: hidden; background: #09050f; }
+.phone-welcome::before {
+  content: ""; position: absolute; left: -4%; top: -47%; width: 150%; height: 150%;
+  background: url("../assets/brand/splash-glow.png") center / cover no-repeat;
+  opacity: .81;
+}
+.splash-brand { position: relative; width: 75%; height: auto; }
+.hero:not([data-active]) .phone-status,
+.hero[data-active="home"] .phone-status,
+.hero:not([data-active]) .home-indicator,
+.hero[data-active="home"] .home-indicator { visibility: hidden; }
+
+/* The campus menu uses the same meal photographs as the GrabEat app. */
+.phone-discover { background: #fcfbfd; padding: 17.7cqi 5.3cqi 1cqi; color: #251b2a; }
+.app-top, .app-address, .app-section-title, .restaurant { display: flex; align-items: center; }
+.app-top, .app-section-title { justify-content: space-between; }
+.app-address { gap: 2.4cqi; }
+.app-address .icon { color: var(--purple); width: 5.6cqi; height: 5.6cqi; }
+.app-address small, .app-address strong { display: block; }
+.app-address small { font-size: 3.5cqi; color: #6b6271; }
+.app-address strong { font-size: 4.8cqi; font-weight: 600; margin-top: .3cqi; }
+.app-mark { width: 33cqi; height: auto; }
+.phone-discover h2, .download-screen-copy h2 {
+  font-weight: 630; letter-spacing: -.025em; line-height: 1.06; font-size: 10cqi; margin: 6.4cqi 0 4.3cqi;
+}
+.phone-discover h2 span { color: var(--purple-deep); }
+.app-search {
+  display: flex; align-items: center; gap: 2.1cqi; height: 12.2cqi; padding-inline: 3.3cqi;
+  background: white; border: 1px solid #e7e0eb; border-radius: 3.3cqi; color: #736a79; font-size: 3.9cqi;
+}
+.app-search .icon { color: var(--purple-deep); }
+.app-section-title { margin: 6.3cqi 0 2.7cqi; }
+.app-section-title strong { font-size: 4.8cqi; font-weight: 600; letter-spacing: -.01em; }
+.app-section-title span { font-size: 3.5cqi; color: var(--purple-deep); font-weight: 620; }
+.food-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqi; }
+.food-card {
+  display: flex; flex-direction: column; padding: 1.8cqi 1.8cqi 2.7cqi; overflow: hidden;
+  border: 1px solid #ebe5ed; border-radius: 4cqi; background: white; box-shadow: 0 .9cqi 1.8cqi #21102906;
+}
+.food-card > img { width: 100%; aspect-ratio: 1.62; object-fit: cover; border-radius: 2.5cqi; margin-bottom: 2.35cqi; }
+.food-card strong, .restaurant strong { font-weight: 590; font-size: 4.3cqi; letter-spacing: -.01em; }
+.food-card small, .restaurant small { color: #716777; font-size: 3.35cqi; margin-top: .7cqi; }
+.food-card b { font-size: 4.05cqi; font-weight: 600; color: var(--purple-deep); margin-top: 2.2cqi; }
+.near-title { margin-top: 4.8cqi; }
+.restaurant { gap: 2.5cqi; padding: 2cqi; border: 1px solid #ece6f0; border-radius: 3.3cqi; background: white; }
+.restaurant img { width: 12cqi; aspect-ratio: 1; object-fit: cover; border-radius: 2cqi; }
+.restaurant strong, .restaurant small { display: block; }
+.restaurant > .icon { margin-left: auto; width: 3.6cqi; color: var(--purple); }
+.app-tabs {
+  position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around;
+  height: 19.5cqi; padding: 2.8cqi 1cqi 6.8cqi; border-top: 1px solid #e9e2ed; background: white;
+}
+.app-tabs > span { color: #756b7c; display: flex; flex-direction: column; align-items: center; gap: .65cqi; font-size: 3cqi; }
+.app-tabs > span:first-child { color: var(--purple-deep); font-weight: 650; }
+.app-tabs .icon { width: 5.3cqi; height: 5.3cqi; }
+
+/* The download screen and the paper bag carry the same horizontal logo. */
+.phone-download {
+  display: flex; flex-direction: column; align-items: stretch; padding: 19cqi 6.5cqi 13cqi;
+  background: linear-gradient(155deg,#fbf7ff,#fff 53%,#f2e5ff); color: #241829;
+}
+.app-brand { align-self: flex-start; width: 45cqi; height: auto; }
+.download-art { position: relative; display: grid; place-items: center; flex: 1; min-height: 0; }
+.art-ring {
+  width: 81%; aspect-ratio: 1; border-radius: 50%; border: 1px solid #dfc9f8;
+  background: radial-gradient(circle,#eee0ff,transparent 72%);
+}
+.art-ring::after { content: ""; position: absolute; width: 52%; aspect-ratio: 1; border-radius: 50%; border: 1px solid #e9d7fb; inset: 50% auto auto 50%; transform: translate(-50%,-50%); }
+.takeaway-bag {
+  width: 42cqi; height: 47cqi; position: absolute; transform: rotate(-8deg);
+  filter: drop-shadow(1cqi 4.4cqi 2.3cqi #67442c26);
+}
+.bag-handle {
+  position: absolute; height: 18cqi; width: 19cqi; left: 11cqi; top: .2cqi;
+  border: 1.25cqi solid #b38a59; border-radius: 52% 52% 0 0;
+}
+.bag-front {
+  position: absolute; inset: 11cqi 0 0; display: grid; place-items: center;
+  background: linear-gradient(98deg,#eed0a4 0%,#f3d8b1 44%,#edcda1 78%,#d4a977 79%,#e4bc8c 100%);
+  clip-path: polygon(7% 0%,88% 0,100% 94%,85% 100%,0 92%); border-top: .9cqi solid #d7b38a;
+}
+.bag-mark { width: 70%; height: auto; margin-left: -9%; }
+.meal-token { position: absolute; width: 18cqi; aspect-ratio: 1; object-fit: cover; border: .8cqi solid white; border-radius: 50%; box-shadow: 0 1.4cqi 3.2cqi #40304426; }
+.token-a { right: .6cqi; top: 18%; } .token-b { bottom: 13%; left: 0; width: 16cqi; }
+.download-screen-copy { text-align: center; }
+.download-screen-copy h2 { margin: 0; font-size: 10.3cqi; }
+.download-screen-copy p { margin: 3.4cqi 0 0; color: #73627b; font-size: 4.5cqi; }
+.mock-cta { background: var(--purple); color: white; text-align: center; font-weight: 670; border-radius: 4cqi; padding: 4.2cqi 0; margin-top: 7.5cqi; font-size: 5cqi; }
+
+@media (max-width: 61rem) {
+  .phone-stage { padding-block: 1.6rem 1.3rem; }
+  .iphone { width: clamp(13.65rem, 24vw, 15.3rem); }
+  .floating-dashes { left: calc(50% + 6.9rem); transform: scale(.82); }
+}
+@media (max-width: 50rem) {
+  .iphone { width: clamp(12.4rem, 26vw, 13.65rem); }
+  .floating-dashes { left: calc(50% + 5.9rem); }
+  .stage-disc { width: min(87%, 17.7rem); }
+}
+@media (max-width: 42rem) {
+  .phone-stage { padding: 1.85rem 0 1.45rem; }
+  .iphone { width: clamp(11.85rem, 47vw, 14.3rem); }
+  .stage-disc { width: min(78%, 18.2rem); }
+  .floating-dashes { left: calc(50% + clamp(5.85rem, 25vw, 7rem)); top: 17%; }
+}
