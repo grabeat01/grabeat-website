@@ -216,7 +216,10 @@
   function configureContact() {
     const address = String(config.contactEmail || '').trim();
     const validEmail = /^[^@\s?#]+@[^@\s?#]+\.[^@\s?#]+$/.test(address);
-    const gmailUrl = validEmail ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(address) : '';
+    const subject = 'GrabEat Support & Feedback';
+    const gmailUrl = validEmail ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(address) +
+    '&su=' +
+    encodeURIComponent(subject) : '';
     const profiles = config.socialLinks || {};
     const activeChannels = [];
     for (const icon of document.querySelectorAll('[data-channel]')) {
