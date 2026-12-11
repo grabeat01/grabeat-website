@@ -242,7 +242,10 @@
         if (event) event.preventDefault();
         window.location.href =
           'intent:' + address + '?subject=' + encodedSubject +
-          '#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=' +
+          '#Intent;scheme=mailto;action=android.intent.action.SENDTO;' +
+          'package=com.google.android.gm;' +
+          'S.android.intent.extra.SUBJECT=' + encodedSubject + ';' +
+          'S.browser_fallback_url=' +
           encodeURIComponent(gmailWebUrl) + ';end';
         return;
       }
