@@ -410,7 +410,17 @@
     chat.hidden = false;
   }
 
+  function initImageSkeletons() {
+    for (const img of document.querySelectorAll('img[src]')) {
+      if (img.complete && img.naturalWidth > 0) continue;
+      img.classList.add('is-skeleton');
+      const clear = () => img.classList.remove('is-skeleton');
+      img.addEventListener('load', clear, {once: true});
+      img.addEventListener('error', clear, {once: true});
+    }
+  }
   document.getElementById('year').textContent = String(new Date().getFullYear());
+  initImageSkeletons()
   const stores = configureStores();
   const contact = configureContact();
   configureQuestions({...stores, ...contact});
