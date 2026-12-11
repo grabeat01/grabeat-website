@@ -216,10 +216,42 @@
   function configureContact() {
     const address = String(config.contactEmail || '').trim();
     const validEmail = /^[^@\s?#]+@[^@\s?#]+\.[^@\s?#]+$/.test(address);
-    const subject = 'GrabEat Support & Feedback';
-    const gmailUrl = validEmail ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(address) +
-    '&su=' +
-    encodeURIComponent(subject) : '';
+    const subject = 'GrabEat Feedback';
+    const encodedSubject = encodeURIComponent(subject);
+    const mailtoUrl = validEmail ? 'mailto:' + address + '?subject=' + encodedSubject : '';
+
+    function openCompose(event) {
+      if (!mailtoUrl) return;
+      const ua = navigator.userAgent || '';
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (isAndroid) {
+        if (event) event.preventDefault();
+        window.location.href =
+          'intent://co?to=' + encodeURIComponent(address) +
+          '&subject=' + encodedSubject +
+          '#Intent;scheme=googlegmail;package=com.google.android.gm;S.browser_fallback_url=' +
+          encodeURIComponent(mailtoUrl) + ';end';
+        return;
+      }
+
+      if (isIOS) {
+        if (event) event.preventDefault();
+        window.location.href =
+          'googlegmail:///co?to=' + encodeURIComponent(address) +
+          '&subject=' + encodedSubject;
+        window.setTimeout(() => {
+          if (document.visibilityState === 'visible') {
+            window.location.href = mailtoUrl;
+          }
+        }, 650);
+        return;
+      }
+
+      if (!event) window.location.href = mailtoUrl;
+    }
+
     const profiles = config.socialLinks || {};
     const activeChannels = [];
     for (const icon of document.querySelectorAll('[data-channel]')) {
@@ -238,30 +270,35 @@
         control.type = 'button';
         control.setAttribute('aria-label', label + ' contact information');
         control.addEventListener('click', () => {
-          notify('GrabEat hasn’t linked its ' + label + ' profile.' + (gmailUrl ? ' You can reach us through the Gmail icon.' : ''));
+          notify('GrabEat hasn’t linked its ' + label + ' profile.' + (mailtoUrl ? ' You can reach us through the Gmail icon.' : ''));
         });
       }
       control.append(...icon.childNodes);
       icon.replaceWith(control);
     }
+
     const gmail = document.getElementById('gmail-contact');
-    gmail.parentElement.hidden = !gmailUrl;
-    if (gmailUrl) {
-      gmail.href = gmailUrl;
-      gmail.target = '_blank';
-      gmail.rel = 'noopener noreferrer';
+    gmail.parentElement.hidden = !mailtoUrl;
+    if (mailtoUrl) {
+      gmail.href = mailtoUrl;
+      gmail.removeAttribute('target');
+      gmail.removeAttribute('rel');
+      gmail.addEventListener('click', openCompose);
     }
+
     document.getElementById('contactButton').addEventListener('click', () => {
-      if (gmailUrl) {
-        window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+      if (mailtoUrl) {
+        openCompose();
       } else {
         notify(activeChannels.length ? 'Reach GrabEat on ' + activeChannels.join(', ') + ' using the icons below Contact.'
           : 'You can ask about GrabEat in the support chat.');
       }
     });
+
     return {
       contactEmail: validEmail ? address : '',
-      gmailUrl,
+      mailtoUrl,
+      openCompose,
       contactChannels: validEmail ? ['email', ...activeChannels] : activeChannels,
     };
   }
