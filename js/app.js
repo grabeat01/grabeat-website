@@ -240,12 +240,23 @@
 
       if (isAndroid) {
         if (event) event.preventDefault();
-        window.location.href =
-          'intent:' + address + '?subject=' + encodedSubject +
-          '#Intent;scheme=mailto;action=android.intent.action.SENDTO;' +
-          'package=com.google.android.gm;' +
-          'S.android.intent.extra.SUBJECT=' + encodedSubject + ';' +
-          'S.browser_fallback_url=' + encodeURIComponent(gmailWebUrl) + ';end';
+        let opened = false;
+        const markOpened = () => { opened = true; };
+        document.addEventListener('visibilitychange', markOpened, {once: true});
+        window.addEventListener('pagehide', markOpened, {once: true});
+        window.addEventListener('blur', markOpened, {once: true});
+        // Plain mailto: is handled by Android itself, not by Chrome's intent:// parser,
+        // so it isn't blocked by a mail app's compose screen lacking "BROWSABLE", and it
+        // carries the subject the standard way every mail app reads it.
+        window.location.href = mailtoUrl;
+        window.setTimeout(() => {
+          document.removeEventListener('visibilitychange', markOpened);
+          window.removeEventListener('pagehide', markOpened);
+          window.removeEventListener('blur', markOpened);
+          if (!opened && document.visibilityState === 'visible') {
+            window.location.href = gmailWebUrl;
+          }
+        }, 1500);
         return;
       }
 
