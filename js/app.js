@@ -241,12 +241,10 @@
       if (isAndroid) {
         if (event) event.preventDefault();
         window.location.href =
-          'intent:#Intent;' +
-          'action=android.intent.action.SENDTO;' +
-          'scheme=mailto;' +
+          'intent:' + address + '?subject=' + encodedSubject +
+          '#Intent;scheme=mailto;action=android.intent.action.SENDTO;' +
           'package=com.google.android.gm;' +
-          'S.android.intent.extra.EMAIL=' + encodeURIComponent(address) + ';' +
-          'S.android.intent.extra.SUBJECT=' + encodeURIComponent(subject) + ';' +
+          'S.android.intent.extra.SUBJECT=' + encodedSubject + ';' +
           'S.browser_fallback_url=' + encodeURIComponent(gmailWebUrl) + ';end';
         return;
       }
