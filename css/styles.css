@@ -274,7 +274,9 @@ img.is-skeleton {
 }
 
 /* Lighter translucent shimmer for logos on the dark purple header/footer */
+/* Lighter translucent shimmer for logos on the dark purple header/phone/footer */
 .site-header img.is-skeleton,
+.phone-welcome img.is-skeleton,
 .site-footer img.is-skeleton {
   background: linear-gradient(
     90deg,

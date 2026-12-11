@@ -219,20 +219,29 @@
     const subject = 'GrabEat Feedback';
     const encodedSubject = encodeURIComponent(subject);
     const mailtoUrl = validEmail ? 'mailto:' + address + '?subject=' + encodedSubject : '';
+    const gmailWebUrl = validEmail
+      ? 'https://mail.google.com/mail/?extsrc=mailto&url=' + encodeURIComponent(mailtoUrl)
+      : '';
 
-    function openCompose(event) {
-      if (!mailtoUrl) return;
+    function getDeviceType() {
       const ua = navigator.userAgent || '';
       const isAndroid = /Android/i.test(ua);
-      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isIOS =
+        /iPhone|iPad|iPod/i.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      return {isAndroid, isIOS, isMobile: isAndroid || isIOS};
+    }
+
+    function openCompose(event) {
+      if (!validEmail) return;
+      const {isAndroid, isIOS, isMobile} = getDeviceType();
 
       if (isAndroid) {
         if (event) event.preventDefault();
         window.location.href =
-          'intent://co?to=' + encodeURIComponent(address) +
-          '&subject=' + encodedSubject +
-          '#Intent;scheme=googlegmail;package=com.google.android.gm;S.browser_fallback_url=' +
-          encodeURIComponent(mailtoUrl) + ';end';
+          'intent:' + address + '?subject=' + encodedSubject +
+          '#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=' +
+          encodeURIComponent(gmailWebUrl) + ';end';
         return;
       }
 
@@ -249,7 +258,9 @@
         return;
       }
 
-      if (!event) window.location.href = mailtoUrl;
+      if (!isMobile && !event) {
+        window.open(gmailWebUrl, '_blank', 'noopener,noreferrer');
+      }
     }
 
     const profiles = config.socialLinks || {};
@@ -270,7 +281,7 @@
         control.type = 'button';
         control.setAttribute('aria-label', label + ' contact information');
         control.addEventListener('click', () => {
-          notify('GrabEat hasn’t linked its ' + label + ' profile.' + (mailtoUrl ? ' You can reach us through the Gmail icon.' : ''));
+          notify('GrabEat hasn’t linked its ' + label + ' profile.' + (validEmail ? ' You can reach us through the Gmail icon.' : ''));
         });
       }
       control.append(...icon.childNodes);
@@ -278,16 +289,22 @@
     }
 
     const gmail = document.getElementById('gmail-contact');
-    gmail.parentElement.hidden = !mailtoUrl;
-    if (mailtoUrl) {
-      gmail.href = mailtoUrl;
-      gmail.removeAttribute('target');
-      gmail.removeAttribute('rel');
+    gmail.parentElement.hidden = !validEmail;
+    if (validEmail) {
+      const {isMobile} = getDeviceType();
+      gmail.href = isMobile ? mailtoUrl : gmailWebUrl;
+      if (isMobile) {
+        gmail.removeAttribute('target');
+        gmail.removeAttribute('rel');
+      } else {
+        gmail.target = '_blank';
+        gmail.rel = 'noopener noreferrer';
+      }
       gmail.addEventListener('click', openCompose);
     }
 
     document.getElementById('contactButton').addEventListener('click', () => {
-      if (mailtoUrl) {
+      if (validEmail) {
         openCompose();
       } else {
         notify(activeChannels.length ? 'Reach GrabEat on ' + activeChannels.join(', ') + ' using the icons below Contact.'
@@ -298,6 +315,7 @@
     return {
       contactEmail: validEmail ? address : '',
       mailtoUrl,
+      gmailWebUrl,
       openCompose,
       contactChannels: validEmail ? ['email', ...activeChannels] : activeChannels,
     };
@@ -338,9 +356,16 @@
         const emailStart = !visitor && address ? text.indexOf(address) : -1;
         if (emailStart < 0) {
           paragraph.textContent = text;
-        }  else {
+        } else {
           const link = document.createElement('a');
-          link.href = service.mailtoUrl || ('mailto:' + address);
+          const isMobile =
+            /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          link.href = isMobile ? (service.mailtoUrl || ('mailto:' + address)) : (service.gmailWebUrl || ('mailto:' + address));
+          if (!isMobile && service.gmailWebUrl) {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+          }
           link.textContent = address;
           if (service.openCompose) link.addEventListener('click', service.openCompose);
           paragraph.append(text.slice(0, emailStart), link, text.slice(emailStart + address.length));
@@ -451,15 +476,19 @@
 
   function initImageSkeletons() {
     for (const img of document.querySelectorAll('img[src]')) {
-      if (img.complete && img.naturalWidth > 0) continue;
-      img.classList.add('is-skeleton');
       const clear = () => img.classList.remove('is-skeleton');
+      if (img.complete) {
+        clear();
+        continue;
+      }
+      img.classList.add('is-skeleton');
       img.addEventListener('load', clear, {once: true});
       img.addEventListener('error', clear, {once: true});
     }
   }
   document.getElementById('year').textContent = String(new Date().getFullYear());
-  initImageSkeletons()
+  initImageSkeletons();
+  
   const stores = configureStores();
   const contact = configureContact();
   configureQuestions({...stores, ...contact});
