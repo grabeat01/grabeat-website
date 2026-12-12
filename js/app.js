@@ -219,7 +219,6 @@
     const subject = 'GrabEat Feedback';
     const encodedSubject = encodeURIComponent(subject);
     const mailtoUrl = validEmail ? 'mailto:' + address + '?subject=' + encodedSubject : '';
-    // Gmail's own compose URL: reliably fills in To + Subject on desktop web.
     const gmailWebUrl = validEmail
       ? 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(address) +
         '&su=' + encodedSubject
@@ -245,9 +244,6 @@
         document.addEventListener('visibilitychange', markOpened, {once: true});
         window.addEventListener('pagehide', markOpened, {once: true});
         window.addEventListener('blur', markOpened, {once: true});
-        // Plain mailto: is handled by Android itself, not by Chrome's intent:// parser,
-        // so it isn't blocked by a mail app's compose screen lacking "BROWSABLE", and it
-        // carries the subject the standard way every mail app reads it.
         window.location.href = mailtoUrl;
         window.setTimeout(() => {
           document.removeEventListener('visibilitychange', markOpened);
@@ -270,7 +266,6 @@
         window.location.href =
           'googlegmail:///co?to=' + encodeURIComponent(address) +
           '&subject=' + encodedSubject;
-        // Gmail app not installed: nothing took over, so use the Gmail website.
         window.setTimeout(() => {
           document.removeEventListener('visibilitychange', markOpened);
           window.removeEventListener('pagehide', markOpened);
@@ -498,6 +493,154 @@
     chat.hidden = false;
   }
 
+  let audioCtx = null;
+
+  // Creates or wakes the audio engine. Browsers only allow this during a tap, click or key press.
+  function wakeAudio() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    try {
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      return audioCtx.state === 'running' ? Promise.resolve() : audioCtx.resume();
+    } catch {
+      return null; // audio is blocked by browser settings
+    }
+  }
+
+  function playBell() {
+    const ready = wakeAudio();
+    if (ready) ready.then(ringBell).catch(() => {});
+  }
+
+  // Counter-bell "ting": uneven overtones sound like struck metal
+  function ringBell() {
+    const now = audioCtx.currentTime;
+    const partials = [
+      // [frequency in Hz, volume, ring time in seconds]
+      [1046.5, 0.04, 0.9],   // warm body
+      [2093.0, 0.16, 1.8],   // main ring
+      [2097.2, 0.10, 1.5],   // near-twin of the main ring, gives the shimmer
+      [5777.0, 0.07, 0.6],   // metallic overtone
+      [11300.0, 0.025, 0.2], // sparkle on impact
+    ];
+    for (const [freq, volume, seconds] of partials) {
+      const osc = audioCtx.createOscillator();
+      const env = audioCtx.createGain();
+      osc.frequency.value = freq;
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.exponentialRampToValueAtTime(volume, now + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+      osc.connect(env).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + seconds + 0.05);
+    }
+
+    // Very short noise burst: the striker hitting the bell
+    const length = Math.floor(audioCtx.sampleRate * 0.012);
+    const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2;
+    const hit = audioCtx.createBufferSource();
+    const filter = audioCtx.createBiquadFilter();
+    const level = audioCtx.createGain();
+    hit.buffer = buffer;
+    filter.type = 'highpass';
+    filter.frequency.value = 4000;
+    level.gain.value = 0.12;
+    hit.connect(filter).connect(level).connect(audioCtx.destination);
+    hit.start(now);
+  }
+
+  function configureSignupBell() {
+    const form = document.getElementById('launch-form');
+    const success = document.getElementById('launch-success');
+    if (!form || !success) return;
+    let waiting = false;
+
+    // Wake audio during the click, because success arrives a moment later
+    form.querySelector('button[type="submit"]').addEventListener('click', () => {
+      waiting = true;
+      const ready = wakeAudio();
+      if (ready) ready.catch(() => {});
+    });
+
+    // Ring only when the success message is revealed after that click
+    new MutationObserver(() => {
+      if (!waiting || success.hidden) return;
+      waiting = false;
+      playBell();
+    }).observe(success, {attributes: true, attributeFilter: ['hidden']});
+  }
+
+  function configurePhoneInteraction() {
+    const phone = preview ? preview.querySelector('.iphone') : null;
+    if (!phone) return;
+
+    let tapTimer = null;
+    let touchStart = null;
+
+    function applyTilt(xDeg, yDeg, zDeg, liftPx, scale) {
+      if (motionPreference.matches) return;
+      phone.style.setProperty('--tilt-x', xDeg.toFixed(2) + 'deg');
+      phone.style.setProperty('--tilt-y', yDeg.toFixed(2) + 'deg');
+      phone.style.setProperty('--tilt-z', zDeg.toFixed(2) + 'deg');
+      phone.style.setProperty('--tilt-lift', liftPx.toFixed(1) + 'px');
+      phone.style.setProperty('--tilt-scale', String(scale));
+      phone.classList.add('is-tilted');
+    }
+
+    function resetTilt() {
+      phone.classList.remove('is-tracking', 'is-tilted');
+      phone.style.removeProperty('--tilt-x');
+      phone.style.removeProperty('--tilt-y');
+      phone.style.removeProperty('--tilt-z');
+      phone.style.removeProperty('--tilt-lift');
+      phone.style.removeProperty('--tilt-scale');
+    }
+
+    // Desktop mouse hover tilt
+    phone.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      window.clearTimeout(tapTimer);
+      applyTilt(2.5, -3.5, 1.2, -4, 1.012);
+    });
+
+    phone.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || motionPreference.matches) return;
+      const rect = phone.getBoundingClientRect();
+      const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+      phone.classList.add('is-tracking');
+      applyTilt(-ny * 5, nx * 6, nx * 1.4, -4, 1.015);
+    });
+
+    phone.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse') return;
+      resetTilt();
+    });
+
+    // Mobile / touch tap tilt
+    phone.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse') return;
+      touchStart = {x: event.clientX, y: event.clientY};
+    }, {passive: true});
+
+    phone.addEventListener('pointerup', event => {
+      if (event.pointerType === 'mouse' || !touchStart) return;
+      const moved = Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y);
+      touchStart = null;
+      if (moved > 12) return; // no tilt for swipes
+      window.clearTimeout(tapTimer);
+      phone.classList.remove('is-tracking');
+      applyTilt(4, -6, 2.4, -5, 1.02);
+      tapTimer = window.setTimeout(resetTilt, 360);
+    }, {passive: true});
+
+    phone.addEventListener('pointercancel', () => {
+      touchStart = null;
+    }, {passive: true});
+  }
+
   function initImageSkeletons() {
     for (const img of document.querySelectorAll('img[src]')) {
       const clear = () => img.classList.remove('is-skeleton');
@@ -512,10 +655,12 @@
   }
   document.getElementById('year').textContent = String(new Date().getFullYear());
   initImageSkeletons();
-  
+
   const stores = configureStores();
   const contact = configureContact();
   configureQuestions({...stores, ...contact});
+  configurePhoneInteraction();
+  configureSignupBell();
   showSlide(0);
   syncLocation();
   window.addEventListener('hashchange', syncLocation);
