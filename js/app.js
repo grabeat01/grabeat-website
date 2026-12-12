@@ -44,6 +44,7 @@
   let activeIndex = 0;
   let toastTimer;
   let swipeStart = null;
+  let onSlideChange = () => {};
 
   function indexForRoute(route) {
     const destination = route === 'about' ? 'how-it-works' : route;
@@ -72,7 +73,9 @@
     }
     preview.setAttribute('aria-label', descriptions[index]);
     setCurrentLink(panels[index].id);
-    if (changed) announcement.textContent = 'Slide ' + (index + 1) + ' of ' + panels.length + '. ' + labels[index] + '.';
+    if (!changed) return;
+    announcement.textContent = 'Slide ' + (index + 1) + ' of ' + panels.length + '. ' + labels[index] + '.';
+    onSlideChange();
   }
 
   function navigate(index, route = panels[index].id, returnToTop = false) {
@@ -576,9 +579,6 @@
     const phone = preview ? preview.querySelector('.iphone') : null;
     if (!phone) return;
 
-    let tapTimer = null;
-    let touchStart = null;
-
     function applyTilt(xDeg, yDeg, zDeg, liftPx, scale) {
       if (motionPreference.matches) return;
       phone.style.setProperty('--tilt-x', xDeg.toFixed(2) + 'deg');
@@ -603,20 +603,33 @@
       if (motionPreference.matches || !phone.animate) return;
       phone.animate(
         {rotate: ['0deg', '-5deg', '4.5deg', '-3deg', '2deg', '0deg']},
-        {duration: 900, easing: 'ease-in-out'}
+        {duration: 900, delay: 300, easing: 'ease-in-out'}
       );
     }
 
-    // Touch screens have no hover, so there the phone also waves by itself
-    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) {
-      window.setTimeout(wave, 1200);
-      window.setInterval(wave, 4000);
+    // Touch screens only: wave when one of the three screens is showing and the whole phone is in view
+    if (window.matchMedia('(hover: none), (pointer: coarse)').matches && 'IntersectionObserver' in window) {
+      let fullyShown = false;
+      let waved = false;
+      new IntersectionObserver(([entry]) => {
+        fullyShown = entry.intersectionRatio >= 0.95;
+        if (fullyShown && !waved) {
+          waved = true;
+          wave();
+        } else if (entry.intersectionRatio < 0.5) {
+          waved = false; // mostly scrolled away, so wave again next time
+        }
+      }, {threshold: [0.5, 0.95]}).observe(phone);
+
+      onSlideChange = () => {
+        waved = fullyShown;
+        if (fullyShown) wave();
+      };
     }
 
     // Desktop mouse hover tilt
     phone.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse') return;
-      window.clearTimeout(tapTimer);
       applyTilt(2.5, -3.5, 1.2, -4, 1.012);
     });
 
@@ -633,28 +646,6 @@
       if (event.pointerType !== 'mouse') return;
       resetTilt();
     });
-
-    // Mobile / touch tap tilt
-    phone.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'mouse') return;
-      touchStart = {x: event.clientX, y: event.clientY};
-    }, {passive: true});
-
-    phone.addEventListener('pointerup', event => {
-      if (event.pointerType === 'mouse' || !touchStart) return;
-      const moved = Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y);
-      touchStart = null;
-      if (moved > 12) return; // no tilt for swipes
-      window.clearTimeout(tapTimer);
-      phone.classList.remove('is-tracking');
-      applyTilt(4, -6, 2.4, -5, 1.02);
-      wave();
-      tapTimer = window.setTimeout(resetTilt, 360);
-    }, {passive: true});
-
-    phone.addEventListener('pointercancel', () => {
-      touchStart = null;
-    }, {passive: true});
   }
 
   function initImageSkeletons() {
