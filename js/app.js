@@ -598,6 +598,21 @@
       phone.style.removeProperty('--tilt-scale');
     }
 
+    // A little side-to-side wave. It animates `rotate`, so it doesn't clash with the tilt's transform.
+    function wave() {
+      if (motionPreference.matches || !phone.animate) return;
+      phone.animate(
+        {rotate: ['0deg', '-5deg', '4.5deg', '-3deg', '2deg', '0deg']},
+        {duration: 900, easing: 'ease-in-out'}
+      );
+    }
+
+    // Touch screens have no hover, so there the phone also waves by itself
+    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+      window.setTimeout(wave, 1200);
+      window.setInterval(wave, 4000);
+    }
+
     // Desktop mouse hover tilt
     phone.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse') return;
@@ -633,6 +648,7 @@
       window.clearTimeout(tapTimer);
       phone.classList.remove('is-tracking');
       applyTilt(4, -6, 2.4, -5, 1.02);
+      wave();
       tapTimer = window.setTimeout(resetTilt, 360);
     }, {passive: true});
 
